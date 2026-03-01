@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>我的健身记录</title>
+<style>
+body{font-family:Arial;margin:20px;background:#f4f6f8}
+h1{margin-bottom:10px}
+section{background:white;padding:15px;margin-bottom:20px;border-radius:8px}
+input,button{padding:6px;margin:4px 0}
+button{cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ddd;padding:6px;text-align:center}
+canvas{background:white;border-radius:8px}
+</style>
+</head>
+<body>
+
+<h1>身体数据与训练记录</h1>
+
+<section>
+<h2>添加身体数据</h2>
+<label>日期:</label><br>
+<input type="date" id="mDate"><br>
+<label>体重(kg):</label><br>
+<input type="number" id="weight" step="0.1"><br>
+<label>身高(cm):</label><br>
+<input type="number" id="height" step="0.1"><br>
+<button onclick="addMetric()">保存</button>
+
+<table>
+<thead><tr><th>日期</th><th>体重</th><th>身高</th></tr></thead>
+<tbody id="metricTable"></tbody>
+</table>
+</section>
+
+<section>
+<h2>添加训练记录</h2>
+<label>日期:</label><br>
+<input type="date" id="wDate"><br>
+<label>训练内容:</label><br>
+<input type="text" id="wName"><br>
+<label>组数:</label><br>
+<input type="text" id="wSets"><br>
+<label>次数:</label><br>
+<input type="text" id="wReps"><br>
+<button onclick="addWorkout()">保存</button>
+
+<table>
+<thead><tr><th>日期</th><th>内容</th><th>组</th><th>次</th></tr></thead>
+<tbody id="workoutTable"></tbody>
+</table>
+</section>
+
+<section>
+<h2>体重走势图</h2>
+<canvas id="chart" width="600" height="300"></canvas>
+</section>
+
+<script>
+let metrics = JSON.parse(localStorage.getItem('metrics')||'[]');
+let workouts = JSON.parse(localStorage.getItem('workouts')||'[]');
+
+function save(){
+localStorage.setItem('metrics',JSON.stringify(metrics));
+localStorage.setItem('workouts',JSON.stringify(workouts));
+render();
+}
+
+function addMetric(){
+let date=document.getElementById('mDate').value;
+let weight=document.getElementById('weight').value;
+let height=document.getElementById('height').value;
+if(!weight)return;
+metrics.push({date,weight,height});
+save();
+}
+
+function addWorkout(){
+let date=document.getElementById('wDate').value;
+let name=document.getElementById('wName').value;
+let sets=document.getElementById('wSets').value;
+let reps=document.getElementById('wReps').value;
+if(!name)return;
+workouts.push({date,name,sets,reps});
+save();
+}
+
+function render(){
+let mTable=document.getElementById('metricTable');
+mTable.innerHTML='';
+metrics.forEach(m=>{
+mTable.innerHTML+=`<tr><td>${m.date}</td><td>${m.weight}</td><td>${m.height||''}</td></tr>`;
+});
+
+let wTable=document.getElementById('workoutTable');
+wTable.innerHTML='';
+workouts.forEach(w=>{
+wTable.innerHTML+=`<tr><td>${w.date}</td><td>${w.name}</td><td>${w.sets}</td><td>${w.reps}</td></tr>`;
+});
+
+drawChart();
+}
+
+function drawChart(){
+let canvas=document.getElementById('chart');
+let ctx=canvas.getContext('2d');
+ctx.clearRect(0,0,canvas.width,canvas.height);
+if(metrics.length<2)return;
+let weights=metrics.map(m=>parseFloat(m.weight));
+let max=Math.max(...weights);
+let min=Math.min(...weights);
+let step=canvas.width/(weights.length-1);
+ctx.beginPath();
+weights.forEach((w,i)=>{
+let x=i*step;
+let y=canvas.height-((w-min)/(max-min||1))*canvas.height;
+if(i===0)ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+});
+ctx.stroke();
+}
+
+render();
+</script>
+
+</body>
+</html>
